@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <title>Umbral — Aventura de mazmorras</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span class="brand-name">UMBRAL</span>
+        <span class="brand-note">cartografía de lo perdido</span>
+      </div>
+      <div class="header-right"><span class="status-dot"></span> Aventura por turnos</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">Aventura procedural · 01</div>
+          <h1>Crónicas del Umbral</h1>
+          <p class="subtitle">Primero crea tu personaje; después explora la mazmorra.</p>
+        </div>
+        <div class="toolbar" id="gameToolbar" hidden>
+          <button class="button" id="changeClassButton" type="button" hidden>Crear otro personaje</button>
+        </div>
+      </section>
+
+      <section class="class-panel" id="classPanel" aria-labelledby="classHeading">
+        <div class="class-panel-heading">
+          <div>
+            <div class="eyebrow">Paso 1 · Creación de personaje</div>
+            <h2 id="classHeading">Crea tu personaje</h2>
+          </div>
+          <p>Elige raza y clase, reparte atributos y prepara tus competencias antes de entrar en la mazmorra.</p>
+        </div>
+        <div class="identity-fields">
+          <label class="name-field">Nombre del personaje
+            <input id="characterName" maxlength="24" autocomplete="off" placeholder="Escribe un nombre" required>
+          </label>
+          <div class="race-picker">
+            <div class="section-label">Elige raza y subraza</div>
+            <div class="race-grid" id="raceGrid" role="group" aria-label="Razas disponibles" aria-required="true"></div>
+            <p class="race-detail" id="raceDescription"></p>
+            <label class="racial-choice" id="dwarfToolChoice" hidden>Herramienta de artesano enana
+              <select id="dwarfToolSelect">
+                <option value="Herramientas de herrero">Herramientas de herrero</option>
+                <option value="Suministros de cervecero">Suministros de cervecero</option>
+                <option value="Herramientas de albañil">Herramientas de albañil</option>
+              </select>
+            </label>
+            <label class="racial-choice" id="draconicChoice" hidden>Ascendencia dracónica
+              <select id="draconicAncestrySelect" aria-label="Elige la ascendencia del dracónido"></select>
+            </label>
+          </div>
+        </div>
+        <div class="attributes-builder">
+          <div class="attribute-builder-content">
+            <div class="section-label">Resultados de atributo (4d6, descarta el menor)</div>
+            <div class="attribute-rolls" id="attributeRolls" aria-label="Resultados de atributos"></div>
+            <div class="section-label assignment-heading">Asigna cada resultado a una característica</div>
+            <div class="attribute-assignment-grid" id="attributeAssignments"></div>
+            <div class="section-label assignment-heading">Características finales (incluye bonificadores raciales)</div>
+            <div class="attribute-grid" id="creationAttributes"></div>
+          </div>
+          <button class="button" id="rollAttributesButton" type="button">Tirar atributos</button>
+        </div>
+        <div class="leveling-options">
+          <label for="hitPointMethodSelect">PV al subir de nivel
+            <select id="hitPointMethodSelect">
+              <option value="average">Usar el promedio</option>
+              <option value="roll">Tirar el dado de golpe</option>
+            </select>
+          </label>
+          <p id="hitPointMethodDescription">El promedio es la mitad del dado + 1, más el modificador de Constitución.</p>
+        </div>
+        <div class="class-grid" id="classGrid" role="group" aria-label="Clases disponibles" aria-required="true"></div>
+        <div class="proficiency-picker" id="proficiencyPicker" aria-live="polite"></div>
+        <div class="prepared-spells-picker" id="preparedSpellPicker" aria-live="polite" hidden></div>
+        <div class="class-features-panel" id="classFeaturesPanel" aria-live="polite" hidden></div>
+        <details class="rules-reference">
+          <summary>Referencia de habilidades y tiradas de salvación</summary>
+          <div class="rule-reference-grid">
+            <section>
+              <h3>Habilidades</h3>
+              <dl id="skillReference"></dl>
+            </section>
+            <section>
+              <h3>Tiradas de salvación</h3>
+              <dl id="saveReference"></dl>
+            </section>
+          </div>
+        </details>
+        <p class="creation-validation" id="creationValidation" role="alert" hidden></p>
+        <div class="class-footer">
+          <div class="class-preview" id="classPreview" aria-live="polite"></div>
+          <button class="button primary" id="startGameButton" type="button">Comenzar aventura →</button>
+        </div>
+      </section>
+
+      <section class="workspace" id="gameWorkspace" aria-label="Mapa y detalles de la mazmorra" hidden>
+        <div class="map-panel">
+          <div class="map-heading">
+            <h2>Planta del nivel</h2>
+            <div class="map-meta"><span><strong id="roomCount">—</strong> salas</span><span><strong id="sizeLabel">—</strong></span></div>
+          </div>
+          <div class="map-scroll">
+            <div class="dungeon" id="dungeon" role="img" aria-label="Mapa generado de la mazmorra"></div>
+          </div>
+          <div class="map-caption"><span>Flechas / WASD: mover · Espacio: atacar · Q: habilidad · V: conjuro · N: sigilo · J: robar · E: investigar · P: poción · T: forma · H: fogata</span></div>
+        </div>
+
+        <aside class="side-panel">
+          <h2>Tu aventura</h2>
+          <div class="hero-card">
+            <div class="hero-heading"><span class="hero-icon" id="heroIcon">♧</span><div><strong id="heroName">Lira Brumaverde</strong><small id="heroClass">Druida · nivel 1</small><small id="heroRace">Elfo</small></div></div>
+            <div class="level-row"><span>NIVEL <strong id="levelText">1</strong></span><strong id="xpText">0 / 100 XP</strong></div>
+            <div class="xp-track"><span id="xpBar"></span></div>
+            <div class="health-row"><span>VIDA</span><strong id="healthText">—</strong></div>
+            <div class="health-track"><span id="healthBar"></span></div>
+            <div class="hero-stats"><span>CA <strong id="armorClassStat">—</strong></span><span>COMP <strong id="proficiencyBonusText">+2</strong></span><span>GOBLINS <strong id="goblinCount">—</strong></span></div>
+            <div class="attribute-sheet" id="attributeSheet" aria-label="Atributos del personaje"></div>
+            <div class="proficiency-sheet" id="proficiencySheet"></div>
+          </div>
+          <div class="class-feature-card" id="classFeatureCard" hidden>
+            <div class="section-label">Rasgos de clase</div>
+            <div id="classFeatureSheet"></div>
+          </div>
+          <div class="equipment-card" id="equipmentCard" hidden>
+            <div class="section-label">Inventario y equipo</div>
+            <p class="equipment-armor" id="armorText"></p>
+            <p class="inventory-count" id="inventoryCount"></p>
+            <ul class="inventory-list" id="inventoryList" aria-label="Objetos del inventario"></ul>
+            <label id="weaponAbilityField" hidden>Característica del arma
+              <select id="weaponAbilitySelect" aria-label="Característica para atacar"></select>
+            </label>
+            <p class="equipment-status" id="equipmentStatus"></p>
+            <button class="inventory-action" id="unequipArmorButton" type="button" hidden>Desequipar armadura</button>
+            <p class="equipment-status" id="lootStatus"></p>
+          </div>
+          <div class="merchant-card" id="merchantCard" hidden>
+            <div class="section-label">Puesto del goblin comerciante</div>
+            <p class="merchant-dialogue" id="merchantDialogue" aria-live="polite"></p>
+            <button class="inventory-action merchant-talk" id="merchantTalkButton" type="button">Hablar con el comerciante</button>
+            <ul class="merchant-stock" id="merchantStock" aria-label="Artículos a la venta"></ul>
+          </div>
+          <div class="combat-card">
+            <div class="section-label">Encuentro</div>
+            <strong id="enemyName">Sin enemigos a la vista</strong>
+            <div class="enemy-health-track"><span id="enemyHealthBar"></span></div>
+            <p class="combat-turn-status" id="combatTurnStatus" aria-live="polite">Exploración</p>
+          </div>
+          <div class="spell-card" id="spellCard">
+            <div class="section-label">Conjuros preparados</div>
+            <label class="spell-field" for="spellSelect">Conjuro elegido
+              <select id="spellSelect" aria-label="Selecciona un conjuro"></select>
+            </label>
+            <p id="spellDescription">Elige una clase con conjuros preparados.</p>
+            <small id="spellCharges">Sin cargas</small>
+          </div>
+          <div class="wild-shape-card" id="wildShapeCard" hidden>
+            <div class="section-label">Forma animal · druida</div>
+            <select id="wildShapeSelect" aria-label="Elige una forma animal"></select>
+            <p id="wildShapeDescription">Se desbloquea al alcanzar el nivel 2.</p>
+          </div>
+          <div class="dice-card">
+            <div class="section-label">Dados · 1 casilla = 5 pies</div>
+            <div class="dice-buttons">
+              <button class="die-button" data-die="4" type="button">d4</button>
+              <button class="die-button" data-die="6" type="button">d6</button>
+              <button class="die-button" data-die="8" type="button">d8</button>
+              <button class="die-button" data-die="10" type="button">d10</button>
+              <button class="die-button" data-die="12" type="button">d12</button>
+              <button class="die-button" data-die="20" type="button">d20</button>
+              <button class="die-button" data-die="100" type="button">d100</button>
+            </div>
+            <div class="dice-result" id="diceResult" aria-live="polite">Pulsa un dado para tirarlo.</div>
+          </div>
+          <div class="game-message" id="gameMessage" role="status" aria-live="polite">Escribe un nombre y elige una raza y una clase para comenzar.</div>
+          <div class="movement-pad" role="group" aria-label="Controles de movimiento">
+            <span></span><button class="move-control" data-dx="0" data-dy="-1" type="button" aria-label="Mover arriba">↑</button><span></span>
+            <button class="move-control" data-dx="-1" data-dy="0" type="button" aria-label="Mover a la izquierda">←</button><span class="pad-center" aria-hidden="true">●</span><button class="move-control" data-dx="1" data-dy="0" type="button" aria-label="Mover a la derecha">→</button>
+            <span></span><button class="move-control" data-dx="0" data-dy="1" type="button" aria-label="Mover abajo">↓</button><span></span>
+          </div>
+        </aside>
+        <section class="action-bar" aria-label="Barra de acciones">
+          <div class="action-bar-header">
+            <div class="action-bar-turn">
+              <span class="action-bar-title">Acciones y turno</span>
+              <div class="turn-resources" id="turnResources" aria-live="polite" hidden></div>
+            </div>
+            <button class="button action-button end-turn-button" id="endTurnButton" type="button" data-icon="➜" hidden disabled>Finalizar turno</button>
+          </div>
+          <div class="action-bar-groups">
+            <section class="action-group" aria-label="Acciones principales">
+              <h3>Acción</h3>
+              <div class="action-buttons">
+                <button class="button action-button" id="attackButton" type="button" data-icon="⚔" disabled>Atacar · Espacio</button>
+                <button class="button action-button" id="recklessAttackButton" type="button" data-icon="↯" hidden disabled>Preparar Ataque imprudente</button>
+                <button class="button action-button" id="skillButton" type="button" data-icon="✦" disabled>Habilidad · Q</button>
+                <button class="button action-button" id="racialAbilityButton" type="button" data-icon="♨" hidden disabled>Aliento de brasas</button>
+                <button class="button action-button" id="dashButton" type="button" data-icon="➜" disabled>Correr · acción</button>
+                <button class="button action-button" id="disengageButton" type="button" data-icon="↝" disabled>Destrabarse</button>
+                <button class="button action-button" id="dodgeButton" type="button" data-icon="◌" disabled>Esquivar</button>
+                <button class="button action-button" id="grappleButton" type="button" data-icon="✊" disabled>Agarrar</button>
+                <button class="button action-button" id="shoveButton" type="button" data-icon="↠" disabled>Empujar</button>
+                <button class="button action-button" id="readyButton" type="button" data-icon="◷" disabled>Preparar ataque</button>
+              </div>
+            </section>
+            <section class="action-group" aria-label="Conjuros y formas">
+              <h3>Conjuros y formas</h3>
+              <div class="action-buttons">
+                <div class="action-slot spell-target-field" id="spellTargetField" hidden>
+                  <label for="spellTargetSelect">Objetivo del conjuro</label>
+                  <select id="spellTargetSelect" aria-label="Objetivo del conjuro"></select>
+                </div>
+                <button class="button action-button spell-button" id="castSpellButton" type="button" data-icon="✧" disabled>Elige un conjuro</button>
+                <button class="button action-button" id="transformButton" type="button" data-icon="♧" hidden disabled>Transformarse</button>
+              </div>
+            </section>
+            <section class="action-group" aria-label="Exploración">
+              <h3>Exploración</h3>
+              <div class="action-buttons">
+                <button class="button action-button" id="stealthButton" type="button" data-icon="☾" hidden disabled>Entrar en sigilo · N</button>
+                <button class="button action-button" id="pickpocketButton" type="button" data-icon="♢" hidden disabled>Robar al goblin · J</button>
+                <button class="button action-button" id="investigateButton" type="button" data-icon="⌕" hidden disabled>Investigar trampa · E</button>
+                <button class="button action-button" id="openTreasureButton" type="button" data-icon="▣" hidden disabled>Abrir cofre</button>
+                <button class="button action-button" id="postureButton" type="button" data-icon="↯" hidden disabled>Tirarse al suelo</button>
+                <button class="button action-button rest-button" id="restButton" type="button" data-icon="♨" disabled>Descansar · H</button>
+              </div>
+            </section>
+            <section class="action-group" aria-label="Objetos y acción adicional">
+              <h3>Objetos y adicional</h3>
+              <div class="action-buttons">
+                <button class="button action-button" id="usePotionButton" type="button" data-icon="⚗" hidden disabled>Usar poción · P</button>
+                <button class="button action-button" id="offhandAttackButton" type="button" data-icon="⚔" hidden disabled>Ataque dos armas</button>
+                <button class="button action-button" id="barbarianRageButton" type="button" data-icon="◆" hidden disabled>Entrar en Ira</button>
+                <div class="action-slot" id="bonusActionField" hidden>
+                  <label for="bonusActionSelect">Acción astuta</label>
+                  <select id="bonusActionSelect" aria-label="Acción astuta">
+                    <option value="hide">Esconderse</option>
+                    <option value="dash">Correr</option>
+                    <option value="disengage">Destrabarse</option>
+                  </select>
+                </div>
+                <button class="button action-button" id="bonusActionButton" type="button" data-icon="⚡" hidden disabled>Acción astuta · BA</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <footer class="license-note">
+        Las reglas adaptadas de personaje se basan en el <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noreferrer">System Reference Document 5.1 de Dungeons &amp; Dragons</a>,
+        © Wizards of the Coast LLC, bajo <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">Creative Commons Attribution 4.0</a>.
+        Texto y presentación adaptados; las variantes de ascendencia gema, el elfo sombrío, el artífice y los kits de equipo son contenido original.
+      </footer>
+    </main>
+    <section class="initiative-tracker" id="initiativeTracker" aria-labelledby="initiativeTrackerTitle" hidden>
+      <header class="initiative-tracker-header" id="initiativeTrackerHeader" tabindex="0" aria-label="Mover tabla de iniciativa. Usa las flechas para desplazarla.">
+        <div class="initiative-tracker-heading">
+          <span class="initiative-tracker-grip" aria-hidden="true">⠿</span>
+          <div>
+            <p class="initiative-tracker-eyebrow">Combate</p>
+            <h2 id="initiativeTrackerTitle">Orden de iniciativa</h2>
+          </div>
+        </div>
+        <button class="initiative-tracker-toggle" id="initiativeTrackerToggle" type="button" aria-controls="initiativeTrackerBody" aria-expanded="true" aria-label="Minimizar tabla de iniciativa">−</button>
+      </header>
+      <div class="initiative-tracker-body" id="initiativeTrackerBody">
+        <p class="initiative-tracker-status" id="initiativeTrackerStatus" aria-live="polite"></p>
+        <ol class="initiative-order" id="initiativeOrder" aria-label="Orden de iniciativa"></ol>
+      </div>
+    </section>
+  </div>
+  <dialog class="game-dice-dialog" id="game-dice-dialog" aria-labelledby="game-dice-title" aria-describedby="game-dice-total game-dice-outcome">
+    <div class="game-dice-stage" id="game-dice-stage" aria-hidden="true"></div>
+    <div class="game-dice-result-panel">
+      <p class="game-dice-eyebrow">Tirada de dados</p>
+      <h2 id="game-dice-title">Lanzamiento de dado</h2>
+      <p class="game-dice-total" id="game-dice-total" aria-live="polite">El dado está rodando...</p>
+      <p class="game-dice-outcome" id="game-dice-outcome" aria-live="polite" hidden></p>
+      <button class="button primary" id="game-dice-close" type="button" hidden>Continuar</button>
+    </div>
+  </dialog>
+  <dialog class="combat-victory-dialog" id="combat-victory-dialog" aria-labelledby="combat-victory-title" aria-describedby="combat-victory-summary">
+    <div class="combat-victory-panel">
+      <p class="combat-victory-eyebrow">Encuentro superado</p>
+      <h2 id="combat-victory-title">¡Combate ganado!</h2>
+      <p class="combat-victory-summary" id="combat-victory-summary"></p>
+      <div class="combat-victory-rewards" id="combat-victory-rewards"></div>
+      <button class="button primary" id="combat-victory-close" type="button">Continuar</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="vendor/dice/libs/three.min.js" defer></script>
+  <script src="vendor/dice/libs/cannon.min.js" defer></script>
+  <script src="vendor/dice/libs/teal.js" defer></script>
+  <script src="vendor/dice/dice.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
